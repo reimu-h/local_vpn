@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">LAN VPN</string>
+    <string name="gateway_channel_name">LAN VPN Gateway</string>
+    <string name="client_channel_name">LAN VPN Client Tunnel</string>
+</resources>

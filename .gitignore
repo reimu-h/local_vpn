@@ -1,0 +1,38 @@
+# Rust build artifacts
+/core/target/
+
+# Android Gradle & build outputs
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.kotlin/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Generated Android native libs & UniFFI bindings (built by scripts/build-android-core.sh)
+/android/app/src/main/jniLibs/
+/android/app/src/main/java/uniffi/
+
+# iOS Xcode / XcodeGen & generated artifacts (built by scripts/build-ios-core.sh & xcodegen)
+/ios/*.xcodeproj/
+/ios/*.xcworkspace/
+/ios/DerivedData/
+/ios/build/
+/ios/Frameworks/
+/ios/Shared/Generated/
+xcuserdata/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# IDE & OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*~
+*.swp

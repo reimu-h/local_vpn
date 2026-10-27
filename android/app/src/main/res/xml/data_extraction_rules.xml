@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The state files hold this device's WireGuard private key and the pre-shared keys of its
+     pairings; they must never leave the device (Android 12+ backup and device transfer). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="lanvpn-state.json" />
+        <exclude domain="file" path="lanvpn-state.json.bak" />
+        <exclude domain="sharedpref" path="lanvpn.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="lanvpn-state.json" />
+        <exclude domain="file" path="lanvpn-state.json.bak" />
+        <exclude domain="sharedpref" path="lanvpn.xml" />
+    </device-transfer>
+</data-extraction-rules>

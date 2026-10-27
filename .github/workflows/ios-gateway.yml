@@ -1,0 +1,118 @@
+# Builds an unsigned LanVpnGateway.ipa (the gateway-only iOS app).
+# Cross-compiles the Rust core on Linux and runs Xcode on an Intel macOS runner to avoid
+# macOS arm64 runner queue bottlenecks and minimize macOS runner minutes.
+# Sign and install the resulting IPA with a free Apple ID using a sideloading tool (see README).
+name: iOS gateway (unsigned IPA)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "core/**"
+      - "ios/**"
+      - "scripts/build-ios-core.sh"
+      - ".github/workflows/ios-gateway.yml"
+  pull_request:
+    paths:
+      - "core/**"
+      - "ios/**"
+      - "scripts/build-ios-core.sh"
+      - ".github/workflows/ios-gateway.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Build Rust core (Linux cross-compile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Ensure clang and llvm-ar are available
+        run: |
+          if ! command -v clang >/dev/null || ( ! command -v llvm-ar >/dev/null && [[ -z "${ANDROID_NDK_LATEST_HOME:-}" ]] ); then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends clang llvm
+          fi
+
+      - name: Update Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: core
+
+      - name: Cross-compile XCFramework and Swift bindings
+        run: ./scripts/build-ios-core.sh --device-only
+
+      - name: Archive XCFramework and Swift bindings
+        run: tar -czf "${RUNNER_TEMP}/ios-core.tar.gz" ios/Frameworks/LanVpnCore.xcframework ios/Shared/Generated
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-core
+          path: ${{ runner.temp }}/ios-core.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  ipa:
+    name: Build unsigned IPA (macOS Intel)
+    needs: core
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ios-core
+          path: ${{ runner.temp }}
+
+      - name: Extract XCFramework and Swift bindings
+        run: tar -xzf "${RUNNER_TEMP}/ios-core.tar.gz"
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build LanVpnGateway (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild build \
+            -quiet \
+            -project LanVpn.xcodeproj \
+            -scheme LanVpnGateway \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/LanVpnGateway.app Payload/
+          zip -qry LanVpnGateway-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LanVpnGateway-unsigned-ipa
+          path: ios/LanVpnGateway-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

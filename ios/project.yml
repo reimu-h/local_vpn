@@ -1,0 +1,99 @@
+name: LanVpn
+options:
+  bundleIdPrefix: app
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+
+# Info.plist and entitlements files are referenced through build settings rather than XcodeGen's
+# `info`/`entitlements` keys, which would regenerate (overwrite) them.
+targets:
+  # Full app: client tunnel and background gateway, both in the packet tunnel extension.
+  # Signing requires the Network Extensions capability (paid Apple Developer Program).
+  LanVpn:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    scheme: {}
+    sources:
+      - path: LanVpnApp
+        excludes:
+          # Gateway-only files: the background location + audio keep-alive is not used here.
+          - Info-Gateway.plist
+          - BackgroundKeepAlive.swift
+      - path: Shared
+        excludes:
+          - "**/*.h"
+          - "**/*.modulemap"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lanvpn
+        INFOPLIST_FILE: LanVpnApp/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LanVpnApp/LanVpnApp.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: LanVpnTunnel
+        embed: true
+      - framework: Frameworks/LanVpnCore.xcframework
+        embed: false
+      - sdk: NetworkExtension.framework
+      - sdk: Network.framework
+      - sdk: AVFoundation.framework
+      - sdk: SystemConfiguration.framework
+
+  # Gateway-only app without the extension; signs with a free personal team. The gateway runs
+  # in the app process, kept alive in the background with coarse location + silent audio.
+  LanVpnGateway:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    scheme: {}
+    sources:
+      - path: LanVpnApp
+        excludes:
+          - Info.plist
+      - path: Shared
+        excludes:
+          - "**/*.h"
+          - "**/*.modulemap"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lanvpn.gateway
+        # Declares the location + audio background modes, which the full app must not.
+        INFOPLIST_FILE: LanVpnApp/Info-Gateway.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LANVPN_NO_EXTENSION"
+    dependencies:
+      - framework: Frameworks/LanVpnCore.xcframework
+        embed: false
+      - sdk: Network.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreLocation.framework
+
+  LanVpnTunnel:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: LanVpnTunnel
+      - path: Shared
+        excludes:
+          - "**/*.h"
+          - "**/*.modulemap"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lanvpn.tunnel
+        INFOPLIST_FILE: LanVpnTunnel/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LanVpnTunnel/LanVpnTunnel.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - framework: Frameworks/LanVpnCore.xcframework
+        embed: false
+      - sdk: NetworkExtension.framework
+      - sdk: Network.framework

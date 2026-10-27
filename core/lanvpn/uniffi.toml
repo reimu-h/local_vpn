@@ -1,0 +1,6 @@
+# UniFFI binding generation settings.
+
+[bindings.kotlin]
+# Select the object cleaner by Android API level (SystemCleaner on API 34+, JNA's otherwise)
+# instead of probing for java.lang.ref.Cleaner, which also keeps Android lint's NewApi check happy.
+android = true

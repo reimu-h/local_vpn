@@ -1,0 +1,16 @@
+[package]
+name = "lanvpn-cli"
+description = "Desktop CLI for LAN VPN: run a gateway (no root needed) or pair with one, for development and testing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "lanvpn"
+path = "src/main.rs"
+
+[dependencies]
+lanvpn = { workspace = true }
+libc = "0.2"

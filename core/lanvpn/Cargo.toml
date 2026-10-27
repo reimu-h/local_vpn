@@ -1,0 +1,42 @@
+[package]
+name = "lanvpn"
+description = "Core of LAN VPN: WireGuard tunnel + userspace gateway (NAT) + LAN pairing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# lib: Rust tests / CLI, cdylib: Android (.so), staticlib: iOS (.a in an xcframework).
+crate-type = ["lib", "cdylib", "staticlib"]
+name = "lanvpn"
+
+[dependencies]
+base64 = "0.22"
+blake2 = "0.10"
+boringtun = { version = "0.7.1", default-features = false }
+getrandom = "0.3"
+ipnet = "2"
+libc = "0.2"
+log = { version = "0.4", features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smoltcp = { version = "0.14", default-features = false, features = [
+  "std",
+  "log",
+  "medium-ip",
+  "proto-ipv4",
+  "proto-ipv6",
+  "socket-tcp",
+  "socket-tcp-cubic",
+  "assembler-max-segment-count-32",
+] }
+snow = "0.10"
+socket2 = { version = "0.6", features = ["all"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util"] }
+uniffi = { workspace = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util", "test-util"] }
